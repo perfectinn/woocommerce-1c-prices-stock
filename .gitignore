@@ -1,0 +1,12 @@
+.DS_Store
+._*
+*.log*
+*.xml
+*.zip
+*.sql*
+*.rows
+*.json
+.env*
+/files/
+/uploads/
+/vendor/

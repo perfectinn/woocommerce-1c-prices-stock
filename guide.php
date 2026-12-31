@@ -12,9 +12,23 @@ if ($legacy && $phase===2) $tips[0]='Проверьте соединение в 
 if ($legacy && $phase===3) $tips=['Выберите тип цены из файла предложений.','Остатки продолжит передавать основной модуль.','Сверьте расчёт с ценами в 1С.'];
 ?>
 <aside>
-<div class="wc1c-diagram" aria-hidden="true">
-    <span><?=$icon('base')?>1С</span><i></i><b><?=$icon('sync')?></b><i></i><span><?=$icon('bag')?>Woo</span>
-</div>
+<svg class="wc1c-diagram" aria-hidden="true" viewBox="0 0 288 124" fill="none" stroke="#23221e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M13 105h262M24 111h46m136 0h24" stroke="#c4bca3" stroke-width="1"/>
+    <path d="M24 43v49a31 11 0 0 0 62 0V43Z" fill="#25241f" transform="translate(4 2)"/>
+    <path d="M24 43v49a31 11 0 0 0 62 0V43Z" fill="#ffe01b"/>
+    <ellipse cx="55" cy="43" rx="31" ry="11" fill="white"/>
+    <path d="M24 59a31 11 0 0 0 62 0M24 75a31 11 0 0 0 62 0"/>
+    <path d="M34 59l7 2m-7 14 7 2m-7 14 7 2" stroke-width="3"/>
+    <path d="M102 57h76l-7-7m7 7-7 7m7 14h-76l7-7m-7 7 7 7" stroke-width="2.6"/>
+    <path d="M197 45h63v59h-63z" fill="#25241f" transform="translate(4)"/>
+    <path d="M197 45h63v59h-63z" fill="white"/>
+    <path d="M207 74h17v30h-17z" fill="#ffe01b"/>
+    <path d="M233 74h18v16h-18z" fill="#fff3ac"/>
+    <path d="M204 32h49l13 22h-75Z" fill="#ffe01b"/>
+    <path d="M191 54a7.5 8 0 0 0 15 0 7.5 8 0 0 0 15 0 7.5 8 0 0 0 15 0 7.5 8 0 0 0 15 0 7.5 8 0 0 0 15 0Z" fill="#ffe01b"/>
+    <path d="M214 32l-8 22a7.5 8 0 0 0 15 0l3-22Zm19 0 3 22a7.5 8 0 0 0 15 0l-8-22Z" fill="white"/>
+    <path d="M141 18v12m-6-6h12M90 13v7m-3.5-3.5h7m166 2v9m-4.5-4.5h9" stroke="#bd2019" stroke-width="2.6"/>
+</svg>
 <h3><?=esc_html($heading)?></h3>
 <ol><?php foreach ($tips as $tip) echo '<li>'.esc_html($tip).'</li>'; ?></ol>
 <a href="<?=$tabUrl('tools')?>#wc1c-health">Диагностика обмена <?=$icon('next')?></a>

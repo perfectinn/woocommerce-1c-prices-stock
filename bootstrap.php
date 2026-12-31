@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace WC1CSync;
 defined('ABSPATH') || exit;
 
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 
 foreach (['CommerceML','Rules','Links','Journal','Monitor','Sync','Queue','Exchange','Orders','Admin'] as $module) require_once __DIR__.'/'.$module.'.php';
 

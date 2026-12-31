@@ -26,19 +26,28 @@ $icon=static function(string $key): string {
         'copy'=>'M9 9h12v12H9zM15 5V3H3v12h2',
         'eye'=>'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
         'next'=>'M4 12h16m-7-7 7 7-7 7','ok'=>'m5 12 5 5 9-10',
-        'base'=>'M4 6a8 3 0 0 0 16 0 8 3 0 0 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
-        'bag'=>'M4 8h16l1 13H3ZM8 10V7a4 4 0 0 1 8 0v3',
+        'setup'=>'M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2M11 4v4m-5 2v4m8 2v4',
+        'overview'=>'M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z',
+        'history'=>'M3 4v5h5M3 9a9 9 0 1 1 0 6m9-8v5l3 2',
+        'orders'=>'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M8 5l9 4',
+        'tools'=>'M21 5l-4 4-2-2 4-4a6 6 0 0 0-8 7l-8 8a2 2 0 0 0 3 3l8-8a6 6 0 0 0 7-8Z',
         'help'=>'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01'
     ][$key];
     return '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'.$path.'"/></svg>';
 };
 ?>
 <div class="wrap wc1csync">
-<header><h1><span><?=$icon('sync')?></span>Синхронизация с 1С</h1>
+<header>
+<div class="wc1c-brand">
+    <svg aria-hidden="true" width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#bd2019" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M5 23 19 9h29L35 22H19L8 33M51 33 37 47H8l13-13h16l11-11"/>
+    </svg>
+    <div><h1>Синхронизация с 1С</h1><span>WooCommerce <i aria-hidden="true">/</i> CommerceML</span></div>
+</div>
 <a href="https://t.me/NikitaWebTeamLead" target="_blank" rel="noopener noreferrer"><?=$icon('help')?> Поддержка</a></header>
 <nav class="wc1c-tabs" aria-label="Разделы плагина">
 <?php foreach ($tabs as $name=>$title) { ?>
-    <a href="<?=$tabUrl($name)?>" <?=$view===$name?'aria-current="page"':''?>><?=esc_html($title)?></a>
+    <a href="<?=$tabUrl($name)?>" <?=$view===$name?'aria-current="page"':''?>><?=$icon($name)?><?=esc_html($title)?></a>
 <?php } ?>
 </nav>
 <?php if ($notice) echo '<div role="status" class="wc1c-message '.($notice[0]==='error'?'wc1c-warning':'').'">'.esc_html($notice[1]).'</div>'; ?>
@@ -90,7 +99,7 @@ foreach ($reports as $r) {
 <nav class="wc1c-steps" aria-label="Шаги настройки">
 <?php foreach ([1=>'Подключение',2=>'Выгрузка',3=>'Цены и остатки',4=>'Запуск'] as $i=>$text) {
     $done=($i===1 && $connected) || ($i===2 && $hasFile) || ($i===3 && $ready);
-    $label='<span>'.($done && $phase!==$i?$icon('ok'):$i).'</span>'.esc_html($text);
+    $label='<span>'.($done && $phase!==$i?$icon('ok'):'0'.$i).'</span>'.esc_html($text);
     if ($i===$phase) echo '<strong aria-current="step">'.$label.'</strong>';
     elseif (!$busy && $connected && ($i<4 || $ready)) echo '<a href="'.$url($i).'">'.$label.'</a>';
     else echo '<div>'.$label.'</div>';

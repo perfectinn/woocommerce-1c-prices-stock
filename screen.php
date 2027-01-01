@@ -50,6 +50,7 @@ $icon=static function(string $key): string {
     <a href="<?=$tabUrl($name)?>" <?=$view===$name?'aria-current="page"':''?>><?=$icon($name)?><?=esc_html($title)?></a>
 <?php } ?>
 </nav>
+<?php ReleaseNotice::render(); ?>
 <?php if ($notice) echo '<div role="status" class="wc1c-message '.($notice[0]==='error'?'wc1c-warning':'').'">'.esc_html($notice[1]).'</div>'; ?>
 <?php if ($warning=get_option('wc1csync_warning')) echo '<p class="wc1c-warning">'.esc_html($warning).'</p>'; ?>
 <?php if (!StockPull::active() && $view==='setup' && $phase===1) { ?>

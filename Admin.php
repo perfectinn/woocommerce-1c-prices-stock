@@ -5,6 +5,8 @@ defined('ABSPATH') || exit;
 
 final class Admin {
     public static function init(): void {
+        require_once __DIR__.'/ReleaseNotice.php';
+        ReleaseNotice::init();
         add_filter('plugin_action_links_'.plugin_basename(FILE),static function($links) {
             if (current_user_can('manage_options')) array_unshift($links,'<a href="'.esc_url(self::url()).'">Настроить</a>');
             $links[] = '<a href="https://t.me/NikitaWebTeamLead" target="_blank" rel="noopener noreferrer">Поддержка</a>';

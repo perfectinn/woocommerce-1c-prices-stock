@@ -204,6 +204,7 @@ final class Queue {
                         try { $parser->prepare($base.'.xml',$job['cfg']['type'],$fp); }
                         finally { fclose($fp); }
                         $job['counts'] = $parser->counts;
+                        $job['kind']=$parser->kind;
                         $job['duplicates']=$parser->conflicts;
                         $job['types'] = $parser->types;
                         $job['warehouses'] = $parser->warehouses;
@@ -234,6 +235,7 @@ final class Queue {
                         if ($job['write']) {
                             foreach ($job['planned'] as $key=>$count) $job['stats'][$key]=0;
                         }
+                        Inventory::inspect($job,$base.'.rows');
                         Rules::check($job);
                         if ($job['write']) {
                             if ($job['stats']['errors']) throw new \RuntimeException('Ошибка предварительного расчёта. Каталог не изменён.');
@@ -272,6 +274,8 @@ final class Queue {
                         unset($job['coverage']['left']);
                     }
                     Journal::finish($job);
+                    try { Inventory::record($job,$base.'.rows'); }
+                    catch (\Throwable $e) { $job['inventory']='Не удалось обновить даты присутствия.'; }
                     unset($job['duplicates']);
                     $report = $job;
                     if ($job['write'] && ($job['phase'] ?? '')==='plan') {

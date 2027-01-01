@@ -10,6 +10,7 @@ final class CommerceML {
     public array $warehouses = [];
     public function __construct(private string $selected = '', private bool $sku = false, private array $rules = []) {}
     public array $counts = ['offers'=>0,'with_price'=>0,'with_stock'=>0,'invalid'=>0,'duplicates'=>0,'zero_prices'=>0,'negative'=>0,'other_warehouse'=>0];
+    public string $kind='unknown';
     private array $seen = [];
     private array $identifiers=[];
     public array $conflicts=[];
@@ -201,6 +202,18 @@ final class CommerceML {
             $warehouseDepth = null;
             $productsDepth = null;
             while ($reader->read()) {
+                if ($reader->nodeType===\XMLReader::ELEMENT && in_array($reader->localName,
+                    ['КоммерческаяИнформация','ПакетПредложений','Предложения','ИзмененияПакетаПредложений','Offers'],true)) {
+                    $flag=$reader->getAttribute('СодержитТолькоИзменения') ?? $reader->getAttribute('ContainsOnlyChanges');
+                    if ($reader->localName==='ИзмененияПакетаПредложений') $this->kind='partial';
+                    if ($flag!==null && $this->kind!=='partial') {
+                        $this->kind=in_array(strtolower(trim($flag)),['false','0','нет','Нет','НЕТ'],true)?'full':'partial';
+                    }
+                }
+                if ($reader->nodeType===\XMLReader::ELEMENT && in_array($reader->localName,['СодержитТолькоИзменения','ContainsOnlyChanges'],true)
+                    && $this->kind!=='partial') {
+                    $this->kind=in_array(strtolower(trim($reader->readString())),['false','0','нет','Нет','НЕТ'],true)?'full':'partial';
+                }
                 if ($productsDepth!==null && $reader->depth<=$productsDepth) $productsDepth=null;
                 if ($reader->nodeType===\XMLReader::ELEMENT && $reader->localName==='Товары' && !empty($this->rules['drafts'])) {
                     $productsDepth=$reader->depth;

@@ -121,7 +121,14 @@ $r=loadOffers($draft,$later);
 $id=Sync::lookup()["$prefix-new"];
 verify($r['stats']['drafts']===1 && get_post_status($id)==='draft' && !isset(Sync::lookup()["$prefix-new#1"]),'only simple drafts');
 $r=loadOffers($draft,$later);
-verify(!$r['stats']['drafts'] && wc_get_product($id)->get_stock_quantity()===3 && count(Journal::history())===3,'idempotent draft and bounded history');
+verify(!$r['stats']['drafts'] && wc_get_product($id)->get_stock_quantity()===3,'idempotent draft');
+$recent=[];
+foreach ([4,5,6,7] as $qty) {
+    $change=loadOffers(row("$prefix-new","<Количество>$qty</Количество>"),$later);
+    verify($change['stats']['stock']===1,'distinct stock change');
+    array_unshift($recent,$change['id']);
+}
+verify(array_column(Journal::history(),'id')===array_slice($recent,0,3),'retain exactly the three newest batches');
 $token='123456:'.bin2hex(random_bytes(16));
 $sent=[];
 add_filter('pre_http_request',function($pre,$args,$url) use (&$sent,$token) {

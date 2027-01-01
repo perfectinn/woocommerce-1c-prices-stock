@@ -8,6 +8,7 @@ $auth=(int)get_option('wc1csync_auth_time');
 ?>
 <section class="wc1c-tools">
 <h2>Контроль обмена</h2>
+<?php require __DIR__.'/inventory-view.php'; ?>
 <details id="wc1c-health">
     <summary>Самодиагностика</summary>
     <p>Проверки выполняются при открытии страницы. Для проверки внешнего доступа запустите обмен из 1С и сверьте время авторизации и отчёта.</p>

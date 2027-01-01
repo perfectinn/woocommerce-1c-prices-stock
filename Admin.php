@@ -64,6 +64,14 @@ final class Admin {
     private static function task(): string {
         $task = $_POST['task'] ?? '';
         $cfg = config();
+        if (in_array($task,['inventory_csv','odata_csv','sample_csv'],true)) Inventory::csv($task);
+        if (in_array($task,['inventory_set','inventory_off'],true)) return Inventory::configure(wp_unslash($_POST));
+        if ($task==='odata') return OData::schedule($_POST['interval']??'');
+        if ($task==='odata_run') {
+            $result=OData::run();
+            if (str_starts_with($result,'Сверка не выполнена')) throw new \RuntimeException($result);
+            return $result;
+        }
         if ($task==='notify') return Monitor::save(wp_unslash($_POST));
         if ($task==='mute') {
             Monitor::clear();
@@ -192,6 +200,9 @@ final class Admin {
         $task=$_POST['task'] ?? '';
         if (in_array($task,['sales_on','sales_off'],true)) $target=add_query_arg('view','orders',self::url());
         if (in_array($task,['notify','mute'],true)) $target=add_query_arg('view','tools',self::url()).'#wc1c-notify';
+        if (in_array($task,['inventory_set','inventory_off','odata','odata_run'],true)) {
+            $target=add_query_arg('view','tools',self::url()).(str_starts_with($task,'odata')?'#wc1c-odata':'#wc1c-inventory');
+        }
         if ($task==='connect' && $message[0]==='success') $target=add_query_arg('stage','upload',$target);
         if ($task==='rules' && $message[0]==='error') $target=add_query_arg(['step'=>2,'stage'=>'rules'],self::url());
         if ($task==='preview') $target=add_query_arg(['step'=>2,'stage'=>'upload'],self::url());
@@ -207,6 +218,7 @@ final class Admin {
     }
 
     private static function report(array $r): void {
+        if (!empty($r['inventory'])) echo '<p>'.esc_html($r['inventory']).'</p>';
         $s = $r['stats'];
         $c = $r['counts'] ?? [];
         echo '<p><b>'.esc_html($r['file']).'</b> · '.esc_html($r['time']).' · '.($r['write']?'Запись':'Проверка').'</p>';

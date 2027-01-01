@@ -192,7 +192,7 @@ final class Queue {
                     unset($job['counts']);
                 }
                 Links::reset();
-                if ($job['cfg']!==config()) throw new \RuntimeException('Настройки изменились. Запустите проверку повторно.');
+                if (!StockPull::valid($job)) throw new \RuntimeException('Настройки изменились. Запустите проверку повторно.');
                 if (time()-$job['started']>7200) throw new \RuntimeException('Файл устарел. Нужна свежая выгрузка.');
                 if ($job['write'] && $job['cfg']['source']==='direct' && legacy()) {
                     throw new \RuntimeException('Действует старый обмен. Выберите совместный режим.');
@@ -218,7 +218,7 @@ final class Queue {
                         if (!isset($job['coverage'])) $job['coverage']=Sync::coverage();
                         while (microtime(true)<$deadline) {
                             wp_cache_delete('wc1csync_config','options');
-                            if ($job['cfg']!==config()) throw new \RuntimeException('Обмен остановлен после изменения настроек.');
+                            if (!StockPull::valid($job)) throw new \RuntimeException('Обмен остановлен после изменения настроек.');
                             $items = [];
                             while (count($items)<150 && ($line=fgets($fp))!==false) {
                                 $items[] = json_decode($line,true,8,JSON_THROW_ON_ERROR);
@@ -234,6 +234,10 @@ final class Queue {
                         $job['planned']=array_intersect_key($job['stats'],array_flip(['stock','prices','drafts']));
                         if ($job['write']) {
                             foreach ($job['planned'] as $key=>$count) $job['stats'][$key]=0;
+                        }
+                        if (isset($job['pull']) && ($job['stats']['valid_stock']!==$job['counts']['offers']
+                            || $job['stats']['conflicts'] || $job['stats']['errors'])) {
+                            throw new \RuntimeException('Изменились карточки или остатки после сверки OData. Запись отменена.');
                         }
                         Inventory::inspect($job,$base.'.rows');
                         Rules::check($job);
@@ -251,7 +255,7 @@ final class Queue {
                     $map=Sync::lookup($job['sku']);
                     while ($job['part']<$job['parts'] && microtime(true)<$deadline) {
                         wp_cache_delete('wc1csync_config','options');
-                        if ($job['cfg']!==config()) throw new \RuntimeException('Настройки изменились. Обработка остановлена.');
+                        if (!StockPull::valid($job)) throw new \RuntimeException('Настройки изменились. Обработка остановлена.');
                         Journal::apply($job,$map);
                         self::checkpoint($job);
                         if (function_exists('wp_cache_flush_runtime') && wp_cache_supports('flush_runtime')) wp_cache_flush_runtime();

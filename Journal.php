@@ -54,6 +54,7 @@ final class Journal {
         Queue::locked(static function() use ($id) {
             $batch=self::history()[0] ?? null;
             $cfg=config();
+            if (StockPull::active()) throw new \RuntimeException('Сначала выключите запись OData.');
             if (!$batch || $batch['id']!==$id || $cfg['live'] || get_option('wc1csync_queue') ||
                 !current_user_can('manage_woocommerce') || empty($_POST['accept'])) {
                 throw new \RuntimeException('Остановите запись, дождитесь завершения очереди и подтвердите откат последней записи.');

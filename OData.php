@@ -12,9 +12,9 @@ final class OData {
         if (!in_array($interval,['off','hourly','daily'],true)) throw new \RuntimeException('Выберите расписание.');
         if ($interval!=='off' && !defined('WC1CSYNC_ODATA')) throw new \RuntimeException('Сначала настройте подключение в wp-config.php.');
         if (wp_clear_scheduled_hook(self::HOOK)===false) throw new \RuntimeException('Ошибка удаления расписания.');
-        if ($interval==='off') return 'Автосверка выключена.';
+        if ($interval==='off') return 'Расписание OData выключено.';
         if (!wp_schedule_event(time()+60,$interval,self::HOOK)) throw new \RuntimeException('Не удалось создать расписание.');
-        return 'Автосверка запланирована.';
+        return 'Расписание OData сохранено.';
     }
 
     public static function decode(string $body,array $fields): array {
@@ -60,7 +60,14 @@ final class OData {
         return self::decode($body,$cfg);
     }
 
-    public static function run(): string {
+    public static function tick(): void {
+        self::run((bool)StockPull::active());
+    }
+
+    public static function run(bool $write=false): string {
+        $started=time();
+        $state=StockPull::active();
+        if ($write && !$state) return 'Сверка не выполнена. Запись OData отключена.';
         $fp=fopen(Queue::dir().'/run.lock','c');
         if (!$fp) return 'Сверка не выполнена. Проверьте временный каталог.';
         if (!flock($fp,LOCK_EX|LOCK_NB)) {
@@ -76,9 +83,9 @@ final class OData {
             $map=Sync::lookup(!empty($cfg['sku']));
             $ref=get_option(Inventory::KEY,[]);
             $expected=($ref['scope']??null)===Inventory::scope($cfg)?$ref['seen']:[];
-            $ids=array_keys($stock+$expected);
+            $ids=array_keys($stock+$expected+($state['map']??[]));
             if (count($ids)>Inventory::LIMIT) throw new \RuntimeException('Слишком много строк для сверки.');
-            $diff=[];
+            $eligible=$before=$diff=[];
             foreach (array_chunk($ids,250) as $chunk) {
                 $posts=array_filter(array_intersect_key($map,array_fill_keys($chunk,true)));
                 if ($posts) update_meta_cache('post',array_values($posts));
@@ -89,12 +96,25 @@ final class OData {
                         $qty=get_post_meta($pid,'_stock',true);
                         if (is_numeric($qty)) $wc=(float)$qty;
                     }
+                    if (isset($stock[$id]) && is_float($wc)) {
+                        $eligible[$id]=$pid;
+                        $before[$id]=$wc;
+                    }
                     if (!isset($stock[$id]) || !is_float($wc) || $wc!==(float)$stock[$id]) $diff[$id]=[$stock[$id]??'Нет строки',$wc];
                 }
             }
-            $report=['time'=>time(),'count'=>count($stock),'rows'=>$diff];
+            if (get_option('wc1csync_queue') || $cfg!==config()) throw new \RuntimeException('Настройки или очередь изменились. Повторите сверку.');
+            $report=['time'=>$started,'count'=>count($stock),'rows'=>$diff,
+                'signature'=>StockPull::signature(),'sku'=>!empty($cfg['sku']),'eligible'=>$eligible,
+                'preview'=>bin2hex(random_bytes(12)),'quantities'=>array_intersect_key($stock,$eligible)];
             if (!update_option('wc1csync_compare',$report,false) && get_option('wc1csync_compare')!==$report)
                 throw new \RuntimeException('Не удалось сохранить результат сверки.');
+            if ($write) {
+                if ($state['id']!==(StockPull::active()['id']??'')) throw new \RuntimeException('Повторите запуск после смены разрешения.');
+                $message=StockPull::enqueue($state,$stock,$eligible,$before,$started);
+                delete_option('wc1csync_compare_error');
+                return $message;
+            }
             delete_option('wc1csync_compare_error');
             if ($diff) Monitor::alert('odata');
             return 'Сверка завершена. Расхождений: '.count($diff).'. Каталог не изменён.';

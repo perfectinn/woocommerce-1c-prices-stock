@@ -47,8 +47,9 @@ $loss=$ref['report']??[];
     <?php } ?>
 </details>
 <details id="wc1c-odata">
-    <summary>Сверка с 1С по OData · только чтение</summary>
-    <p>Сравниваем доступные остатки из 1С с количеством в карточках WooCommerce. Для отсутствующих в ответе строк нужен эталон. Сверка не меняет цены, остатки и заказы.</p>
+    <?php $pull=StockPull::active(); ?>
+    <summary>Сверка с 1С по OData · <?=$pull?'разрешена запись остатков':'только чтение'?></summary>
+    <p>Сравниваем доступные остатки из 1С с количеством в карточках WooCommerce. Для отсутствующих в ответе строк нужен эталон. Кнопка «Сверить сейчас» не меняет каталог. Запись включается отдельно и затрагивает только остатки.</p>
     <?php if ($err=get_option('wc1csync_compare_error')) { ?><p class="wc1c-warning"><?=esc_html($err)?></p><?php } ?>
     <?php if ($result) { ?>
         <p>Последняя успешная сверка · <?=esc_html(wp_date('d.m.Y H:i',$result['time']))?> · Из 1С <?=(int)$result['count']?> · Расхождений <?=count($result['rows'])?></p>
@@ -60,13 +61,36 @@ $loss=$ref['report']??[];
             <?php self::form('odata_csv'); ?><button class="button">Скачать расхождения в CSV</button></form>
         <?php } ?>
     <?php } ?>
+    <?php if ($pull) { ?>
+        <h3>Запись остатков · <?=count($pull['map'])?> позиций</h3>
+        <p>Если пропадёт подтверждённая позиция или изменится её связь с товаром, пакет остановится. Новые позиции требуют повторного подтверждения. Результат каждой записи ищите в истории.</p>
+        <?php self::form('pull_stop'); ?><button class="button">Остановить запись OData</button></form>
+        <?php if (!$busy && defined('WC1CSYNC_ODATA')) { self::form('pull_now'); ?>
+        <button class="button button-primary">Получить и записать остатки сейчас</button></form>
+        <?php } ?>
+    <?php } ?>
     <?php if (!defined('WC1CSYNC_ODATA')) { ?>
         <p>Добавьте WC1CSYNC_ODATA в wp-config.php. Понадобятся HTTPS-адрес, отдельная учётная запись для чтения и имена полей вашей базы.</p>
         <a href="https://github.com/perfectinn/woocommerce-1c-prices-stock/blob/main/docs/inventory.md">Как подключить OData</a>
     <?php } else { self::form('odata_run'); ?><button class="button button-primary">Сверить сейчас</button></form><?php } ?>
     <?php if (defined('WC1CSYNC_ODATA') || $period!=='off') { self::form('odata'); ?>
-        <label>Автосверка <select name="interval"><?php foreach (['off'=>'Выключена','hourly'=>'Каждый час','daily'=>'Каждые сутки'] as $value=>$label) { ?>
+        <label><?=$pull?'Автозапись остатков':'Автосверка'?> <select name="interval"><?php foreach (['off'=>'Выключена','hourly'=>'Каждый час','daily'=>'Каждые сутки'] as $value=>$label) { ?>
         <option value="<?=$value?>" <?php selected($value,$period); ?>><?=$label?></option><?php } ?></select></label>
         <button class="button">Сохранить расписание</button></form>
+    <?php } ?>
+    <?php if (!$pull && defined('WC1CSYNC_ODATA')) { ?>
+        <h3>Автоматическая запись остатков</h3>
+        <?php if (!StockPull::available()) { ?>
+            <p>Сначала остановите другой источник остатков. При активном старом модуле доступна только сверка.</p>
+        <?php } elseif (!$busy && !$err && !empty($result['eligible']) && $result['time']>=time()-StockPull::AGE && $result['signature']===StockPull::signature()) { ?>
+            <p>Доступно для записи <?=count($result['eligible'])?> из <?=(int)$result['count']?> строк 1С. Только карточки с однозначной связью и собственным учётом остатков.</p>
+            <?php self::form('pull_list'); ?>
+            <input type="hidden" name="preview" value="<?=esc_attr($result['preview'])?>">
+            <button class="button">Скачать список для подтверждения</button></form>
+            <?php self::form('pull_enable'); ?>
+            <input type="hidden" name="preview" value="<?=esc_attr($result['preview'])?>">
+            <p><label><input type="checkbox" name="confirm" required value="1"> Проверил список, склады и резерв. Разрешаю заменять остатки в WooCommerce свежими данными 1С. <?=$period==='off'?'Запуск вручную до включения расписания.':($period==='daily'?'Запись каждые сутки.':'Запись каждый час.')?></label></p>
+            <button class="button button-primary">Разрешить запись OData</button></form>
+        <?php } else { ?><p>Запустите сверку. Для подтверждения списка есть 15 минут. Нужна хотя бы одна связанная позиция с собственным учётом остатков.</p><?php } ?>
     <?php } ?>
 </details>

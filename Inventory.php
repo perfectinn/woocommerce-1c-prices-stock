@@ -73,7 +73,7 @@ final class Inventory {
     }
 
     public static function record(array $job,string $path): void {
-        if (!$job['write'] || !empty($job['error']) || !empty($job['undo']) || !empty($job['replay'])
+        if (isset($job['pull']) || !$job['write'] || !empty($job['error']) || !empty($job['undo']) || !empty($job['replay'])
             || !$job['cfg']['stock'] || $job['stats']['errors'] || $job['stats']['conflicts']) return;
         $ref=get_option(self::KEY,[]);
         if (!$ref || $ref['file']!==$job['file'] || $ref['scope']!==self::scope($job['cfg'])) return;
@@ -111,9 +111,15 @@ final class Inventory {
     }
 
     public static function csv(string $task): void {
-        $odata=$task==='odata_csv';
+        $list=$task==='pull_list';
+        $odata=$task==='odata_csv' || $list;
         $ref=get_option(self::KEY,[]);
         $rows=$odata?get_option('wc1csync_compare',[])['rows']??[]:($ref['seen']??[]);
+        if ($list) {
+            $r=get_option('wc1csync_compare',[]);
+            if (empty($r['eligible']) || $r['preview']!==($_POST['preview']??'')) throw new \RuntimeException('Обновите сверку.');
+            $rows=$r['eligible'];
+        }
         if ($task==='sample_csv') {
             $s=get_option(self::SAMPLE,[]);
             if (!$s || $s['time']<time()-7200 || ($s['id']??'')!==($_POST['sample']??'')) throw new \RuntimeException('Обновите страницу и повторите проверку.');
@@ -126,9 +132,10 @@ final class Inventory {
         header('Content-Disposition: attachment; filename="'.($odata?'odata':'inventory').'.csv"');
         $out=fopen('php://output','wb');
         fwrite($out,"\xEF\xBB\xBF");
-        fputcsv($out,$odata?['Идентификатор','1С','WooCommerce']:['Идентификатор','Последний успешный пакет','Нет в последней проверке'],';','"','');
+        fputcsv($out,$odata?['Идентификатор','1С',$list?'ID WooCommerce':'WooCommerce']:['Идентификатор','Последний успешный пакет','Нет в последней проверке'],';','"','');
         foreach ($rows as $id=>$v) {
             $safe=preg_match('/^[\s\p{C}]*[=+@-]/u',(string)$id)?"'".$id:(string)$id;
+            if ($list) $v=[$r['quantities'][$id],$v];
             $line=$odata?[$safe,...$v]:[$safe,$v?wp_date('Y-m-d H:i:s',$v):'—',!isset($ref['report'])?'—':(isset($missing[$id])?'да':'нет')];
             fputcsv($out,$line,';','"','');
         }

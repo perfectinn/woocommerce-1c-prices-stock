@@ -64,11 +64,15 @@ final class Admin {
     private static function task(): string {
         $task = $_POST['task'] ?? '';
         $cfg = config();
-        if (in_array($task,['inventory_csv','odata_csv','sample_csv'],true)) Inventory::csv($task);
+        if (in_array($task,['inventory_csv','odata_csv','sample_csv','pull_list'],true)) Inventory::csv($task);
         if (in_array($task,['inventory_set','inventory_off'],true)) return Inventory::configure(wp_unslash($_POST));
         if ($task==='odata') return OData::schedule($_POST['interval']??'');
-        if ($task==='odata_run') {
-            $result=OData::run();
+        if ($task==='pull_enable') return StockPull::enable(wp_unslash($_POST));
+        if ($task==='pull_stop') return StockPull::stop();
+        if ($task==='odata_run' || $task==='pull_now') {
+            if ($task==='pull_now' && (!current_user_can('manage_woocommerce') || !current_user_can('edit_products')))
+                throw new \RuntimeException('Недостаточно прав для записи.');
+            $result=OData::run($task==='pull_now');
             if (str_starts_with($result,'Сверка не выполнена')) throw new \RuntimeException($result);
             return $result;
         }
@@ -138,6 +142,9 @@ final class Admin {
             }
             delete_option('wc1csync_checked');
             delete_option('wc1csync_proof');
+            if (StockPull::active() && (!empty($cfg['sku'])!==StockPull::active()['sku'] || $cfg['stock'])) {
+                throw new \RuntimeException('Для смены идентификатора или передачи остатков через XML выключите запись OData.');
+            }
             update_option('wc1csync_config',$cfg,false);
             if (($task==='rules' || $cfg['source']==='legacy') && Queue::recheck($cfg)) {
                 return 'Настройки сохранены. Проверяем файл без изменения каталога.';
@@ -169,6 +176,7 @@ final class Admin {
             return 'Запись остановлена. Уже обработанные изменения сохранены.';
         }
         if ($task==='enable' && !empty($_POST['accept']) && self::ready($cfg)) {
+            if ($cfg['stock'] && StockPull::active()) throw new \RuntimeException('Сначала отключите запись остатков из OData в Инструментах.');
             if (!empty($cfg['drafts']) && !current_user_can('edit_products')) throw new \RuntimeException('Для создания черновиков нужны права на товары.');
             if ($cfg['source']==='off' || ($cfg['source']==='legacy' && !legacy())) throw new \RuntimeException('Нужен работающий источник обмена.');
             if ($cfg['source']==='direct' && (legacy() || !get_option('wc1csync_password'))) throw new \RuntimeException('Проверьте пароль и отключите старый приёмник перед отдельным обменом.');
@@ -200,8 +208,8 @@ final class Admin {
         $task=$_POST['task'] ?? '';
         if (in_array($task,['sales_on','sales_off'],true)) $target=add_query_arg('view','orders',self::url());
         if (in_array($task,['notify','mute'],true)) $target=add_query_arg('view','tools',self::url()).'#wc1c-notify';
-        if (in_array($task,['inventory_set','inventory_off','odata','odata_run'],true)) {
-            $target=add_query_arg('view','tools',self::url()).(str_starts_with($task,'odata')?'#wc1c-odata':'#wc1c-inventory');
+        if (in_array($task,['inventory_set','inventory_off','odata','odata_run','pull_enable','pull_stop','pull_now'],true)) {
+            $target=add_query_arg('view','tools',self::url()).(!str_starts_with($task,'inventory')?'#wc1c-odata':'#wc1c-inventory');
         }
         if ($task==='connect' && $message[0]==='success') $target=add_query_arg('stage','upload',$target);
         if ($task==='rules' && $message[0]==='error') $target=add_query_arg(['step'=>2,'stage'=>'rules'],self::url());

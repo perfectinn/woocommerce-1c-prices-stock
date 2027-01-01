@@ -100,6 +100,11 @@ final class Sync {
                 $regular = $p->get_regular_price('edit');
                 $sale = $p->get_sale_price('edit');
                 $oldQty = $p->get_stock_quantity('edit');
+                if (isset($job['pull']) && ($pid!==$item[4] || $p->get_manage_stock('edit')!==true
+                    || $oldQty===null || (float)$oldQty!==(float)$item[5])) {
+                    ++$stats['conflicts'];
+                    continue;
+                }
                 $changePrice = $changeStock = false;
                 if ($price && $cfg['type']!=='') {
                     [$n,$currency] = $price;

@@ -3,9 +3,9 @@ declare(strict_types=1);
 namespace WC1CSync;
 defined('ABSPATH') || exit;
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 
-foreach (['CommerceML','Inventory','OData','Rules','Links','Journal','Monitor','Sync','Queue','Exchange','Orders','Admin'] as $module) require_once __DIR__.'/'.$module.'.php';
+foreach (['CommerceML','Inventory','StockPull','OData','Rules','Links','Journal','Monitor','Sync','Queue','Exchange','Orders','Admin'] as $module) require_once __DIR__.'/'.$module.'.php';
 
 function config(): array {
     return array_replace(['source'=>'off','type'=>'','stock'=>false,'live'=>false,'warehouse'=>''],get_option('wc1csync_config',[]));
@@ -30,7 +30,7 @@ add_action('plugins_loaded',static function() {
         return;
     }
     Monitor::init();
-    add_action('wc1csync_compare_run',[OData::class,'run']);
+    add_action('wc1csync_compare_run',[OData::class,'tick']);
     add_action('parse_request',[Exchange::class,'route'],0);
     add_action('wc1csync_discard',[Queue::class,'discard']);
     add_action(Queue::ACTION,[Queue::class,'run']);
@@ -55,6 +55,7 @@ add_action('plugins_loaded',static function() {
 
 register_deactivation_hook(FILE,static function() {
     wp_clear_scheduled_hook('wc1csync_compare_run');
+    delete_option(StockPull::KEY);
     delete_option(Inventory::KEY);
     delete_option(Inventory::SAMPLE);
     delete_option('wc1csync_compare');

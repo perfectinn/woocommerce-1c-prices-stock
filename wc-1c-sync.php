@@ -3,7 +3,7 @@
  * Plugin Name: Синхронизация с 1С
  * Plugin URI: https://github.com/perfectinn/woocommerce-1c-prices-stock
  * Description: Бесплатный плагин для синхронизации остатков и цен из 1С с WooCommerce. CommerceML, выбор складов, защита от обнуления, откат, черновики, заказы и уведомления Telegram.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Author: NikitaWebTeamLead
  * Author URI: https://t.me/NikitaWebTeamLead
  * Requires PHP: 8.1

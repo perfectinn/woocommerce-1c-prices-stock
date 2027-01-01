@@ -52,8 +52,14 @@ $icon=static function(string $key): string {
 </nav>
 <?php if ($notice) echo '<div role="status" class="wc1c-message '.($notice[0]==='error'?'wc1c-warning':'').'">'.esc_html($notice[1]).'</div>'; ?>
 <?php if ($warning=get_option('wc1csync_warning')) echo '<p class="wc1c-warning">'.esc_html($warning).'</p>'; ?>
+<?php if (!StockPull::active() && $view==='setup' && $phase===1) { ?>
+<p class="wc1c-tip">Получать остатки напрямую из 1С? <a href="<?=$tabUrl('tools')?>#wc1c-odata">Подключить OData</a></p>
+<?php } ?>
+<?php if (StockPull::active()) { ?>
+<p class="wc1c-tip">Разрешена запись остатков из OData · <a href="<?=$tabUrl('tools')?>#wc1c-odata">Управление записью</a></p>
+<?php } ?>
 <div class="wc1c-bar" data-status="<?=esc_attr(wp_json_encode($status))?>" data-poll="<?=(int)$poll?>">
-    <strong class="<?= $cfg['live'] && $connected ? 'wc1c-live':'' ?>"><?= $cfg['live'] ? ($connected?'Запись включена':'Подключение недоступно'):'Без записи в каталог' ?></strong>
+    <strong class="<?= $cfg['live'] && $connected ? 'wc1c-live':'' ?>"><?= $cfg['live'] ? ($connected?'Запись включена':'Подключение недоступно'):(StockPull::active()?'CommerceML без записи':'Без записи в каталог') ?></strong>
     <a href="<?=$view==='setup' && !$cfg['live']?$url($phase):$tabUrl($view)?>"><?=$icon('sync')?> Обновить статус</a>
 </div>
 <?php if ($busy) { ?>
